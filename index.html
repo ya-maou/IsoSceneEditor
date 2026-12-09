@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>斜上俯視場景編輯器</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cpolygon points=%2232,8 60,22 32,36 4,22%22 fill=%22%23ffd66b%22/%3E%3Cpolygon points=%224,22 32,36 32,56 4,42%22 fill=%22%23c99a3a%22/%3E%3Cpolygon points=%2232,36 60,22 60,42 32,56%22 fill=%22%23a67a25%22/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="topbar">
+    <div class="brand"><span class="logo">◆</span> 斜上俯視場景編輯器</div>
+    <div class="mode-switch">
+      <button id="modeEdit" class="active" title="選取、拖曳與設定物件">編輯</button>
+      <button id="modePreview" title="隱藏工具與格線，點擊物件顯示對話框">預覽</button>
+    </div>
+    <div class="spacer"></div>
+    <span id="saveStatus" class="save-status">載入中…</span>
+    <button id="btnUndo" title="復原 (Ctrl+Z)">↶ 復原</button>
+    <button id="btnRedo" title="重做 (Ctrl+Y)">↷ 重做</button>
+    <button id="btnExport" title="下載包含所有圖片的專案備份檔">匯出備份</button>
+    <label class="btn" title="從備份檔還原專案（會取代目前內容）">匯入備份<input type="file" id="importInput" accept=".json,application/json" hidden></label>
+    <div class="menu-wrap">
+      <button id="btnMenu" title="更多">⋯</button>
+      <div id="menu" class="menu" hidden>
+        <button data-act="new">新增空白專案</button>
+        <button data-act="demo">重新載入示範場景</button>
+        <button data-act="publish">匯出發布檔（scene.json）</button>
+        <button data-act="help">操作說明</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="app">
+    <aside id="library" class="panel">
+      <div class="panel-head">
+        <h2>素材庫</h2>
+        <label class="upload-btn">＋ 上傳圖片<input id="uploadInput" type="file" multiple accept="image/png,image/jpeg,image/webp" hidden></label>
+      </div>
+      <p class="hint">可一次選多張 PNG／JPG／WebP，或把檔案拖進這裡。點選地板或牆面素材即可繪製；物件請拖曳到地圖上。</p>
+      <div class="filters" id="filters">
+        <button data-filter="all" class="active">全部</button>
+        <button data-filter="floor">地板</button>
+        <button data-filter="wall">牆面</button>
+        <button data-filter="object">物件</button>
+      </div>
+      <div id="assetGrid" class="asset-grid"></div>
+      <div id="libDrop" class="lib-drop">放開以上傳圖片</div>
+    </aside>
+
+    <section id="center">
+      <div id="toolbar">
+        <div class="tool-group" id="tools">
+          <button data-tool="select" class="active" title="選取／移動物件 (V)">🖱 選取</button>
+          <button data-tool="paint" title="用地板或牆面素材繪製 (B)">🖌 繪製</button>
+          <button data-tool="erase" title="擦除格子內容 (E)">🧽 擦除</button>
+          <button data-tool="pan" title="平移畫面 (H，或按住空白鍵／滑鼠中鍵／右鍵拖曳)">✋ 平移</button>
+        </div>
+        <select id="eraseLayer" title="擦除的圖層" hidden>
+          <option value="all">擦除：全部</option>
+          <option value="floor">擦除：地板</option>
+          <option value="wall">擦除：牆面</option>
+          <option value="object">擦除：物件</option>
+        </select>
+        <span id="brushInfo" class="brush-info"></span>
+        <div class="spacer"></div>
+        <label class="chk"><input type="checkbox" id="gridToggle" checked> 格線</label>
+        <div class="tool-group">
+          <button id="zoomOut" title="縮小">－</button>
+          <button id="zoomLabel" title="重設為 100%">100%</button>
+          <button id="zoomIn" title="放大">＋</button>
+          <button id="zoomFit" title="地圖置中並符合畫面">置中</button>
+        </div>
+        <div class="tool-group map-size" title="地圖格數（寬 × 高）">
+          <span>地圖</span>
+          <input type="number" id="mapCols" min="1" max="100">
+          <span>×</span>
+          <input type="number" id="mapRows" min="1" max="100">
+          <button id="mapApply">套用</button>
+        </div>
+        <button id="btnLayout" title="拖曳調整對話框的位置與大小">💬 對話框版面</button>
+      </div>
+
+      <div id="stage">
+        <canvas id="canvas"></canvas>
+        <div id="dialog" class="rpg-dialog" hidden>
+          <div class="dlg-head">
+            <h3 class="dlg-title"></h3>
+            <button class="dlg-close dlg-close-top" type="button">關閉</button>
+          </div>
+          <div class="dlg-body"></div>
+          <div class="dlg-foot"><button class="dlg-close dlg-close-bottom" type="button">關閉</button></div>
+          <div class="dlg-resize" title="拖曳調整大小"></div>
+        </div>
+        <button id="exitPreview" class="exit-preview">✎ 返回編輯</button>
+        <div id="previewHint" class="preview-hint">點擊場景中的物件來查看介紹</div>
+        <div id="toast" class="toast"></div>
+      </div>
+
+      <div id="statusbar">
+        <span id="cellInfo">格子：—</span>
+        <span id="hintInfo"></span>
+      </div>
+    </section>
+
+    <aside id="inspector" class="panel"></aside>
+  </main>
+
+  <div id="helpModal" class="modal" hidden>
+    <div class="modal-card">
+      <h2>操作說明</h2>
+      <ul>
+        <li><b>上傳素材</b>：素材庫「＋ 上傳圖片」或直接把檔案拖進素材庫／地圖。</li>
+        <li><b>繪製地板／牆面</b>：點選地板或牆面素材 → 在地圖上點擊或拖曳。擦除工具可選擇圖層。</li>
+        <li><b>放置物件</b>：把物件素材從素材庫拖進地圖，放開後吸附到格子。</li>
+        <li><b>移動物件</b>：選取工具下拖曳物件；按住 Alt 拖曳會複製。方向鍵逐格移動。</li>
+        <li><b>快速鍵</b>：V 選取、B 繪製、E 擦除、H 平移、Delete 刪除、Ctrl+D 複製、Ctrl+C／Ctrl+V 複製貼上、Ctrl+Z 復原、Ctrl+Y 重做、Esc 取消選取。</li>
+        <li><b>縮放與平移</b>：滑鼠滾輪縮放；按住空白鍵、滑鼠中鍵或右鍵拖曳平移。</li>
+        <li><b>對話框</b>：選取物件後在右側填寫標題與內文；「💬 對話框版面」可拖曳位置與大小、設定關閉按鈕。</li>
+        <li><b>預覽</b>：切到「預覽」後點擊物件即可看到對話框。網址加上 <code>#preview</code> 會直接以預覽模式開啟。</li>
+        <li><b>儲存</b>：所有內容自動存在這個瀏覽器（IndexedDB）。換電腦或備份請用「匯出備份／匯入備份」。</li>
+      </ul>
+      <div class="modal-actions"><button id="helpClose">知道了</button></div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

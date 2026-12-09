@@ -1,0 +1,14 @@
+{
+  "name": "iso-scene-editor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "斜上俯視（等角）場景編輯器：在瀏覽器中布置 2D RPG 風格房間，點擊物件顯示對話框。",
+  "license": "MIT",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/e2e.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "~1.49.1"
+  }
+}
